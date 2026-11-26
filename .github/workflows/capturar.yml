@@ -1,41 +1,51 @@
 # Salva o HTML real das buscas das lojas (para criar testes). Rodar manualmente.
+# Cada loja é lida de dois jeitos: cliente HTTP simples (http/) e Chromium (browser/).
 name: capturar páginas
 on:
   workflow_dispatch:
     inputs:
       store:
-        description: "Loja (kabum, pichau, terabyte). Vazio = todas"
+        description: "Lojas separadas por espaço. Vazio = todas"
         required: false
         default: ""
       term:
         description: "Termo de busca. Vazio = lote padrão"
         required: false
         default: ""
+      modes:
+        description: "Modos: http, browser ou os dois"
+        required: false
+        default: "http browser"
 permissions:
   contents: write
 jobs:
   capturar:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install .
+      - run: pip install '.[browser]'
+      - run: python -m playwright install --with-deps chromium
       - name: Capturar
         env:
           STORE: ${{ inputs.store }}
           TERM_IN: ${{ inputs.term }}
+          MODES: ${{ inputs.modes }}
         run: |
-          stores="${STORE:-kabum pichau terabyte}"
-          for s in $stores; do
-            if [ -n "$TERM_IN" ]; then
-              python -m coletor.capturar --store "$s" --term "$TERM_IN"
-            else
-              for t in "rtx 4070" "iphone 16 pro" "headset corsair"; do
-                python -m coletor.capturar --store "$s" --term "$t"
-              done
-            fi
+          stores="${STORE:-kabum pichau terabyte amazon mercadolivre mercadolivre_api}"
+          for mode in ${MODES:-http browser}; do
+            flag=""; [ "$mode" = browser ] && flag="--browser"
+            for s in $stores; do
+              if [ -n "$TERM_IN" ]; then
+                python -m coletor.capturar --store "$s" --term "$TERM_IN" --out "capturas/$mode" $flag || true
+              else
+                for t in "rtx 4070" "iphone 16 pro" "headset corsair"; do
+                  python -m coletor.capturar --store "$s" --term "$t" --out "capturas/$mode" $flag || true
+                done
+              fi
+            done
           done
       - name: Guardar no ramo "capturas"
         run: |
@@ -44,6 +54,7 @@ jobs:
           mv capturas /tmp/capturas
           git checkout --orphan capturas
           git rm -rfq .
+          git clean -fdxq
           cp -r /tmp/capturas/. .
           git add -A
           git commit -qm "capturas ${{ github.run_id }}"
