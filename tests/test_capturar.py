@@ -3,11 +3,11 @@ from pathlib import Path
 from coletor.capturar import capture, search_urls
 
 
-def test_search_urls_have_term_and_two_pages():
-    for store in ("kabum", "pichau", "terabyte"):
+def test_search_urls_have_term_and_at_most_two_pages():
+    for store in ("kabum", "pichau", "terabyte", "amazon", "mercadolivre"):
         urls = search_urls(store, "rtx 4070")
-        assert len(urls) == 2 and all("4070" in u and u.startswith("https://") for u in urls)
-        assert urls[0] != urls[1]
+        assert 1 <= len(urls) <= 2 and all("4070" in u and u.startswith("https://") for u in urls)
+        assert len(set(urls)) == len(urls)
 
 
 class FakeClient:

@@ -93,10 +93,11 @@ def _open_db():
 
 
 def _make_client(adapter: StoreAdapter) -> PoliteClient:
+    interval = getattr(adapter, "min_interval_s", 3.0)
     if getattr(adapter, "needs_browser", False):
         from coletor.http import BrowserClient
-        return BrowserClient()
-    return PoliteClient()
+        return BrowserClient(min_interval_s=interval)
+    return PoliteClient(min_interval_s=interval)
 
 
 def _make_notifier(conn):
