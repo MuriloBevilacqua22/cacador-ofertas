@@ -99,14 +99,58 @@ def _make_client(adapter: StoreAdapter) -> PoliteClient:
     return PoliteClient()
 
 
+def _make_notifier(conn):
+    """Telegram, se o token estiver cadastrado. Descobre o chat sozinho na primeira vez."""
+    from coletor.alertas import get_setting, set_setting
+    from coletor.telegram import TelegramError, TelegramNotifier, discover_chat_id
+
+    token = os.environ.get("TELEGRAM_TOKEN", "").strip()
+    if not token:
+        print("Alertas desligados: falta o segredo TELEGRAM_TOKEN.")
+        return None
+    chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip() or get_setting(conn, "telegram_chat_id")
+    if not chat:
+        try:
+            chat = discover_chat_id(token)
+        except TelegramError as e:
+            print(f"Alertas desligados: {e}")
+            return None
+        if not chat:
+            print("Alertas desligados: mande /start para o seu bot no Telegram.")
+            return None
+        set_setting(conn, "telegram_chat_id", chat)
+        notifier = TelegramNotifier(token, chat)
+        try:
+            notifier.send("✅ <b>Caçador de Ofertas ligado.</b> Os alertas de promoção vão chegar aqui.")
+        except TelegramError as e:
+            print(f"  ⚠ {e}")
+        return notifier
+    return TelegramNotifier(token, chat)
+
+
+def _sync_site_password(conn) -> None:
+    """Guarda (só o hash) da senha do site, vinda do segredo SITE_SENHA."""
+    senha = os.environ.get("SITE_SENHA", "").strip()
+    if not senha:
+        return
+    conn.execute("select definir_senha_site(%s)", (senha,))
+
+
 def main() -> int:
     conn = _open_db()
     apply_migrations(conn)
-    s = run_collection(conn, STORES, load_catalog(), _make_client, datetime.now(timezone.utc))
+    _sync_site_password(conn)
+    now = datetime.now(timezone.utc)
+    s = run_collection(conn, STORES, load_catalog(), _make_client, now)
     print(f"Execução {s.run_id}: {s.offers_seen} anúncios, {s.matched} reconhecidos, "
           f"{s.unmatched} não reconhecidos, {s.prices_saved} preços gravados.")
     for sid, err in s.store_errors.items():
         print(f"  ⚠ {sid}: {err}")
+    notifier = _make_notifier(conn)
+    if notifier:
+        from coletor.alertas import process_alerts
+        print(f"Alertas enviados: {process_alerts(conn, datetime.now(timezone.utc), notifier)}")
+        notifier.close()
     ok_stores = len(STORES) - len(s.store_errors)
     return 0 if STORES and ok_stores > 0 else 1
 
