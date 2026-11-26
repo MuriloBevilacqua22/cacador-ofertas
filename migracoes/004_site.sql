@@ -131,9 +131,14 @@ end $$;
 revoke execute on function definir_senha_site(text), _conferir_senha(text), _estatisticas(timestamptz),
     painel(text), historico(text, text), definir_alvo(text, text, numeric, boolean),
     definir_categorias_sem_alerta(text, text[]) from public;
+-- No Supabase as funções novas já nascem liberadas para anon/authenticated:
+-- tirar de todas e devolver só as do site.
 do $$
 begin
     if exists (select 1 from pg_roles where rolname = 'anon') then
+        revoke execute on function definir_senha_site(text), _conferir_senha(text), _estatisticas(timestamptz),
+            painel(text), historico(text, text), definir_alvo(text, text, numeric, boolean),
+            definir_categorias_sem_alerta(text, text[]) from anon, authenticated;
         grant execute on function painel(text), historico(text, text),
             definir_alvo(text, text, numeric, boolean), definir_categorias_sem_alerta(text, text[]) to anon;
     end if;

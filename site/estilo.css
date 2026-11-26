@@ -108,7 +108,7 @@ input:focus-visible, .botao:focus-visible, a:focus-visible, button:focus-visible
 }
 .esfera:hover { transform: translateX(-50%) scale(1.04); }
 .esfera .bola {
-  width: var(--d); height: var(--d); border-radius: 50%; margin: 0 auto;
+  display: block; width: var(--d); height: var(--d); border-radius: 50%; margin: 0 auto;
   background: radial-gradient(circle at 32% 30%, #FF8A80 0 12%, var(--coral) 45%, #D93636 100%);
   position: relative; bottom: var(--altura);
   animation: cair 2.6s cubic-bezier(.3,.0,.2,1) both; animation-delay: var(--atraso);

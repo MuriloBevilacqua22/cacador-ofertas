@@ -42,7 +42,7 @@
     if (!CFG.url || !CFG.chave) throw new Error("Site sem configuração do Supabase (arquivo config.js).");
     const r = await fetch(`${CFG.url}/rest/v1/rpc/${fn}`, {
       method: "POST",
-      headers: { apikey: CFG.chave, Authorization: `Bearer ${CFG.chave}`, "Content-Type": "application/json" },
+      headers: { apikey: CFG.chave, "Content-Type": "application/json" },
       body: JSON.stringify({ senha, ...args }),
     });
     const corpo = await r.json().catch(() => null);
@@ -88,7 +88,9 @@
     const horas = (iso) => iso ? (Date.now() - new Date(iso)) / 3.6e6 : Infinity;
     const chips = p.lojas.map((s) => {
       const ruim = s.last_error || horas(s.last_success_at) > 6;
-      const txt = ruim ? `${loja(s.id)}: sem atualização desde ${quando(s.last_success_at)}` : `${loja(s.id)} ${quando(s.last_success_at)}`;
+      const txt = !ruim ? `${loja(s.id)} ${quando(s.last_success_at)}`
+        : s.last_success_at ? `${loja(s.id)}: sem atualização desde ${quando(s.last_success_at)}`
+        : `${loja(s.id)}: bloqueando o robô`;
       return `<span class="chip${ruim ? " ruim" : ""}" title="${esc(s.last_error || "")}">${esc(txt)}</span>`;
     });
     return `<div class="status" aria-label="Status das lojas">${chips.join("") || '<span class="chip ruim">Robô ainda não rodou</span>'}</div>`;
@@ -227,8 +229,8 @@
       <h1 class="titulo">${esc(info.name)}</h1>
       <div class="produto">
         <div>
-          <div class="preco-grande">${brl(m.preco)}</div>
-          <p class="discreto">${m.preco != null ? `melhor preço agora, na ${esc(loja(m.loja))}${pct != null ? ` · <span class="${pct > 0 ? "queda" : ""}">${pct > 0 ? pct + "% abaixo" : -pct + "% acima"} da média de 30 dias</span>` : ""}` : "sem preço em estoque nas últimas horas"}</p>
+          <div class="preco-grande">${m.preco != null ? brl(m.preco) : '<span style="color:var(--tinta-2)">Esgotado</span>'}</div>
+          <p class="discreto">${m.preco != null ? `melhor preço agora, na ${esc(loja(m.loja))}${pct != null ? ` · <span class="${pct > 0 ? "queda" : ""}">${pct > 0 ? pct + "% abaixo" : -pct + "% acima"} da média de 30 dias</span>` : ""}` : "nenhuma loja com estoque nas últimas 6 horas"}</p>
           <div class="numeros">
             <div><small>Média 30 dias</small><strong>${brlCurto(m.media_30d)}</strong></div>
             <div><small>Menor em 90 dias</small><strong>${brlCurto(m.minimo_90d)}</strong></div>
