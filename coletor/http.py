@@ -64,7 +64,8 @@ class PoliteClient:
 
 
 _CHALLENGE_MARKERS = ("just a moment", "um momento", "attention required", "verifique se você é humano",
-                      "checking your browser", "cf-chl")
+                      "checking your browser", "cf-chl", "site em manutenção", "algo deu errado",
+                      "suspicious-traffic-frontend")
 
 
 class BrowserClient:
@@ -72,7 +73,9 @@ class BrowserClient:
     a página por JavaScript ou recusam clientes HTTP simples.
 
     Mesmo contrato do PoliteClient: get(url) -> html, intervalo mínimo entre
-    páginas, PageBlocked em 403/429 que não se resolvem sozinhos.
+    páginas, PageBlocked em 403/429/503 ou página de desafio anti-robô. Não
+    tenta disfarçar o robô nem contornar bloqueios: loja que bloqueia aparece
+    como "com problema" no site.
     """
 
     def __init__(self, min_interval_s: float = 3.0, timeout_s: float = 40.0,
@@ -86,12 +89,9 @@ class BrowserClient:
         self.json_responses: list[tuple[str, int]] = []  # (url, tamanho), útil para descobrir APIs internas
         self._pw = sync_playwright().start()
         self._browser = self._pw.chromium.launch(
-            headless=True, executable_path=os.environ.get("CHROMIUM_PATH") or None,
-            args=["--disable-blink-features=AutomationControlled"])
+            headless=True, executable_path=os.environ.get("CHROMIUM_PATH") or None)
         self._ctx = self._browser.new_context(
-            user_agent=HEADERS["User-Agent"], locale="pt-BR", timezone_id="America/Sao_Paulo",
-            viewport={"width": 1366, "height": 900}, extra_http_headers={"Accept-Language": HEADERS["Accept-Language"]})
-        self._ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
+            locale="pt-BR", timezone_id="America/Sao_Paulo", viewport={"width": 1366, "height": 900})
         self._page = self._ctx.new_page()
         self._page.on("response", self._on_response)
 
@@ -125,14 +125,8 @@ class BrowserClient:
         except PwError as e:
             raise FetchError(f"falha ao abrir a página no navegador ({str(e).splitlines()[0][:120]})") from e
         status = resp.status if resp else 0
-        # Desafios anti-robô (Cloudflare etc.) costumam se resolver sozinhos em alguns segundos.
+        # Bloqueio ou desafio anti-robô: a loja não quer o robô. Registra e não insiste.
         if status in (403, 429, 503) or self._looks_like_challenge():
-            for _ in range(8):
-                self._page.wait_for_timeout(2500)
-                if not self._looks_like_challenge():
-                    status = 200
-                    break
-        if status in (403, 429) or self._looks_like_challenge():
             raise PageBlocked(f"a loja bloqueou o acesso (HTTP {status or 'desafio anti-robô'})")
         if status >= 400:
             raise FetchError(f"página não encontrada (HTTP {status})")

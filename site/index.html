@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caçador de Ofertas</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='13' r='9' fill='%23FF4D4D'/%3E%3Cellipse cx='16' cy='28' rx='9' ry='2.5' fill='%232B2B2B' opacity='.25'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="topo">
+  <a href="#/" class="marca" aria-label="Início">
+    <span class="marca-gota" aria-hidden="true"></span>
+    <span>Caçador<br>de Ofertas</span>
+  </a>
+  <nav id="abas" class="abas" aria-label="Categorias"></nav>
+</header>
+
+<main id="conteudo" tabindex="-1"></main>
+
+<template id="tpl-login">
+  <section class="login">
+    <h1 class="titulo-grande">Entrar</h1>
+    <p>Digite a senha do site (a mesma cadastrada no segredo <code>SITE_SENHA</code> do GitHub).</p>
+    <form id="form-login" class="linha-form">
+      <label class="sr" for="senha">Senha</label>
+      <input id="senha" type="password" autocomplete="current-password" required placeholder="Senha">
+      <button type="submit" class="botao">Entrar</button>
+    </form>
+    <p id="erro-login" class="erro" role="alert"></p>
+  </section>
+</template>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
