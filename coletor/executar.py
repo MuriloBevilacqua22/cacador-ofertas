@@ -45,15 +45,30 @@ def _describe(e: Exception) -> str:
     return f"Erro inesperado: {type(e).__name__}: {e}"
 
 
+class PartialBlock(Exception):
+    """A loja bloqueou no meio da execução; o que foi lido antes é aproveitado."""
+
+    def __init__(self, offers: list[RawOffer], cause: Exception):
+        super().__init__(str(cause))
+        self.offers, self.cause = offers, cause
+
+
 def _collect_store(adapter: StoreAdapter, terms: list[str],
                    make_client: Callable[[StoreAdapter], PoliteClient]) -> list[RawOffer]:
-    """Busca todos os termos numa loja. Qualquer erro interrompe a loja inteira."""
+    """Busca todos os termos numa loja. No primeiro erro a loja para (não insiste).
+    Bloqueio depois de já ter lido algo vira PartialBlock com o que foi lido."""
     client = make_client(adapter)
     by_url: dict[str, RawOffer] = {}
     try:
         for term in terms:
             for url in adapter.search_urls(term):
-                for offer in adapter.parse_search(client.get(url), url):
+                try:
+                    page = adapter.parse_search(client.get(url), url)
+                except PageBlocked as e:
+                    if by_url:
+                        raise PartialBlock(list(by_url.values()), e) from e
+                    raise
+                for offer in page:
                     by_url.setdefault(offer.url, offer)
     finally:
         client.close()
@@ -68,8 +83,11 @@ def run_collection(conn, stores: dict[str, StoreAdapter], catalog: Catalog,
         futures = {sid: pool.submit(_collect_store, a, terms, make_client) for sid, a in stores.items()}
     for sid, fut in futures.items():
         adapter = stores[sid]
+        partial = None
         try:
             offers = fut.result()
+        except PartialBlock as e:
+            offers, partial = e.offers, f"Bloqueio parcial ({len(e.offers)} anúncios lidos antes): {e.cause}"
         except Exception as e:  # noqa: BLE001 — uma loja nunca derruba as outras
             summary.store_errors[sid] = _describe(e)
             record_store_result(conn, sid, adapter.name, False, summary.store_errors[sid], now)
@@ -80,6 +98,9 @@ def run_collection(conn, stores: dict[str, StoreAdapter], catalog: Catalog,
         summary.unmatched += sum(1 for _, m in items if not m)
         summary.prices_saved += save_offers(conn, summary.run_id, sid, items, now)
         record_store_result(conn, sid, adapter.name, True, None, now)
+        if partial:
+            summary.store_errors[sid] = partial
+            record_store_result(conn, sid, adapter.name, False, partial, now)
     finish_run(conn, summary.run_id, datetime.now(timezone.utc),
                {k: v for k, v in asdict(summary).items() if k != "run_id"})
     return summary
@@ -93,6 +114,8 @@ def _open_db():
 
 
 def _make_client(adapter: StoreAdapter) -> PoliteClient:
+    if hasattr(adapter, "make_client"):
+        return adapter.make_client()
     interval = getattr(adapter, "min_interval_s", 3.0)
     if getattr(adapter, "needs_browser", False):
         from coletor.http import BrowserClient

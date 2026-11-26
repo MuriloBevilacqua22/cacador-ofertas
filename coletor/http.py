@@ -24,13 +24,14 @@ class PageBlocked(FetchError):
 class PoliteClient:
     def __init__(self, min_interval_s: float = 3.0, timeout_s: float = 20.0, retries: int = 2,
                  transport: httpx.BaseTransport | None = None,
+                 headers: dict[str, str] | None = None,
                  sleep: Callable[[float], None] = time.sleep,
                  clock: Callable[[], float] = time.monotonic):
         self.min_interval_s = min_interval_s
         self.retries = retries
         self._sleep, self._clock = sleep, clock
         self._last: float | None = None
-        self._http = httpx.Client(headers=HEADERS, timeout=timeout_s, follow_redirects=True,
+        self._http = httpx.Client(headers={**HEADERS, **(headers or {})}, timeout=timeout_s, follow_redirects=True,
                                   transport=transport)
 
     def _wait_turn(self) -> None:

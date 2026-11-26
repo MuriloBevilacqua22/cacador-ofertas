@@ -100,3 +100,20 @@ def test_main_without_database_url_fails_clearly(monkeypatch):
     with pytest.raises(SystemExit) as e:
         executar._open_db()
     assert "DATABASE_URL" in str(e.value)
+
+
+class FakeBlockedLater(FakeOk):
+    """Lê o primeiro termo e depois é bloqueada (como a Amazon limitando acessos)."""
+
+    def parse_search(self, html, url):
+        if len(self.terms) > 1:
+            raise PageBlocked("a loja bloqueou o acesso (HTTP 503)")
+        return [RawOffer(self.id, "Placa de Vídeo RTX 4070 12GB", f"https://{self.id}/p/1", D("4000"), D("3800"), True)]
+
+
+def test_partial_block_keeps_what_was_read(conn):
+    s = run_collection(conn, {"c": FakeBlockedLater("c")}, CATALOG, fake_client, NOW_OFF_HOUR)
+    assert s.prices_saved == 1
+    assert "parcial" in s.store_errors["c"].lower()
+    err, ok_at = store_row(conn, "c")
+    assert err and "parcial" in err.lower() and ok_at is not None
