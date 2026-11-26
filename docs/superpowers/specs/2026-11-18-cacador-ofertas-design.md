@@ -155,3 +155,13 @@ Para evitar alerta demais:
 - **Paleta:** coral etiqueta (ver seção 7).
 - **iPhone:** novo e seminovo, **em listas separadas** e nunca comparados entre si. Seminovo/recondicionado exige vendedor confiável (seção 6) em qualquer loja, inclusive no Mercado Livre. Seminovo só gera alerta pelo preço-alvo ou pelo menor preço em 90 dias da própria lista de seminovos. A Apple Recondicionado oficial, se aparecer, entra como seminovo confiável.
 - **Alertas:** Telegram.
+
+## 12. Situação em 26/11/2026 (teste real das lojas a partir do GitHub Actions)
+
+- **Kabum:** página de busca com JSON embutido, sem navegador. Funciona.
+- **Terabyte:** só com navegador (Playwright). Funciona, com bloqueios ocasionais.
+- **Amazon:** só com navegador; limita acessos seguidos ("Algo deu errado"). O robô lê 1 página por termo, a cada 12 s, e para na primeira recusa, guardando o que já leu (status "bloqueio parcial").
+- **Mercado Livre:** a busca do site exige login para tráfego de servidor e a API sem chave responde 403. Caminho escolhido: API oficial com aplicativo grátis do Murilo (`ML_CLIENT_ID`/`ML_CLIENT_SECRET`).
+- **Pichau:** Cloudflare bloqueia todo acesso vindo de servidor (página "Site em Manutenção"). Fica fora do robô.
+- **Regra:** o robô não disfarça o navegador nem tenta contornar bloqueio. Loja que recusa aparece como "com problema" no site (§4).
+- Ainda fora: Compras Paraguai, câmbio, cupons, AliExpress, Shopee e resumo diário às 20h.
