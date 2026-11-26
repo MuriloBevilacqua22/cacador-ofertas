@@ -1,0 +1,11 @@
+0	https://www.amazon.com.br/cart/add-to-cart/patc-config?clientName=SiteWideActionExecutor&ref_=ax_patc_cfg
+22	https://unagi.amazon.com.br/1/events/com.amazon.csm.customsg.prod
+22	https://unagi.amazon.com.br/1/events/com.amazon.csm.csa.prod
+22	https://unagi.amazon.com.br/1/events/com.amazon.csm.csa.prod
+22	https://unagi.amazon.com.br/1/events/com.amazon.csm.csa.prod
+22	https://unagi.amazon.com.br/1/events/com.amazon.csm.csa.prod
+22	https://unagi.amazon.com.br/1/events/com.amazon.csm.csa.prod
+22	https://unagi.amazon.com.br/1/events/com.amazon.csm.csa.prod
+33	https://www.amazon.com.br/cart/add-to-cart/get-cart-items?clientName=SiteWideActionExecutor&_=1795722931365
+22	https://unagi.amazon.com.br/1/events/com.amazon.csm.nexusclient.prod
+0	https://sync-amazon.ads.yieldmo.com/sync?pn_id=amazon&id=hGmTUtR4Q1m6a7soInUpPw&redir=https%3A%2F%2Fs.amazon-adsystem.com%2Fecm3%3Fex%3DyieldmoHMT%26id%3D%7B%7Buserid%7D%7D&gdpr_consent=&gdpr=0
