@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       store:
-        description: "Lojas separadas por espaço. Vazio = todas"
+        description: "Lojas separadas por espaço. Vazio = kabum terabyte amazon"
         required: false
         default: ""
       term:
@@ -34,7 +34,7 @@ jobs:
           TERM_IN: ${{ inputs.term }}
           MODES: ${{ inputs.modes }}
         run: |
-          stores="${STORE:-kabum pichau terabyte amazon mercadolivre mercadolivre_api}"
+          stores="${STORE:-kabum terabyte amazon}"
           for mode in ${MODES:-http browser}; do
             flag=""; [ "$mode" = browser ] && flag="--browser"
             for s in $stores; do
